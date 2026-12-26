@@ -30,7 +30,7 @@ flowchart LR
 
 ## Quickstart
 
-Requires Python 3.11 or later. The analyzer has **no runtime dependencies**, makes no network requests and runs no shell commands. Domain-specific interpretation (such as SQL rehearsal) is described below.
+Requires Python 3.11 or later. The analyzer has **no runtime dependencies**, makes no network requests and runs no shell commands.
 
 ```bash
 git clone https://github.com/XingCEO/zarr-chunk-budget.git
@@ -59,6 +59,21 @@ Use [the complete example](examples/input.json) as a starting point. Paths and s
 | `candidates` | Chunk shapes to compare; same dimensionality as shape. |
 | `queries` | start/stop arrays using half-open bounds, optional frequency weight. |
 | `request_penalty_bytes` | Convert one request into an equivalent byte cost; default 0. |
+
+## Compare trade-offs without picking a request price
+
+Run `python -m zarr_chunk_budget examples/input.json --frontier` or call
+`analyze(data, frontier=True)`. The additional `pareto_chunks` list starts with
+the fewest weighted requests. Each next choice reads fewer bytes in exchange
+for more requests. Identical cost pairs keep the lexicographically first shape.
+The existing ranked table still includes every candidate. Membership does
+not depend on the penalty and does not guarantee a win at any particular price.
+
+For example, reading `[0, 3)` of a length-8 byte array costs one request and
+four bytes with chunks of 4, or three requests and three bytes with chunks of 1.
+Chunks of 2 cost two requests and four bytes, so the frontier is `[[4], [1]]`.
+Weights and penalties must be finite nonnegative JSON numbers. Integer costs
+retain exact arithmetic even above 2^53. Empty slices and zero weights add no cost.
 
 ## Example result
 
